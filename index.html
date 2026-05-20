@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIVEF — Sistema Inteligente de Viabilidade para Eletrificação de Frotas</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=DM+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --navy: #0A1628;
+            --blue: #0D3B8E;
+            --sky: #1565C0;
+            --accent: #00C17C;
+            --warn: #FF8C00;
+            --light: #EEF2FA;
+            --border: #D0D9EC;
+            --muted: #6B7A99;
+            --white: #FFFFFF;
+            --card-bg: #F7F9FF;
+
+            --step-done: var(--accent);
+            --step-active: var(--blue);
+            --step-pending: #C5CFE0;
+
+            --radius: 10px;
+            --shadow: 0 4px 24px rgba(10, 22, 40, .10);
+            --transition: .22s cubic-bezier(.4, 0, .2, 1);
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--light);
+            color: var(--navy);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: var(--navy);
+            padding: 0 40px;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, .18);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-badge {
+            background: var(--accent);
+            color: var(--navy);
+            font-family: 'DM Mono', monospace;
+            font-weight: 500;
+            font-size: 13px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            letter-spacing: .06em;
+        }
+
+        .logo-name {
+            color: var(--white);
+            font-size: 15px;
+            font-weight: 500;
+            letter-spacing: .02em;
+        }
+
+        .logo-sub {
+            color: var(--muted);
+            font-size: 11px;
+            font-weight: 300;
+            margin-top: 1px;
+        }
+
+        header .version {
+            font-family: 'DM Mono', monospace;
+            font-size: 11px;
+            color: #475872;
+        }
+
+        .progress-wrap {
+            background: var(--white);
+            border-bottom: 1px solid var(--border);
+            padding: 0 40px;
+            position: sticky;
+            top: 64px;
+            z-index: 99;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, .04);
+        }
+
+        .steps {
+            display: flex;
+            align-items: stretch;
+            gap: 0;
+            max-width: 960px;
+            margin: 0 auto;
+        }
+
+        .step-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 14px 8px 12px;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: var(--transition);
+            position: relative;
+            gap: 5px;
+        }
+
+        .step-item:hover {
+            background: var(--light);
+        }
+
+        .step-item.active {
+            border-bottom-color: var(--step-active);
+        }
+
+        .step-item.done {
+            border-bottom-color: var(--step-done);
+        }
+
+        .step-circle {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--step-pending);
+            color: #FFF;
+            font-size: 12px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+            flex-shrink: 0;
+        }
+
+        .step-item.active .step-circle {
+            background: var(--step-active);
+        }
+
+        .step-item.done .step-circle {
+            background: var(--step-done);
+        }
+
+        .step-item.done .step-circle::after {
+            content: '✓';
+        }
+
+        .step-item.done .step-num {
+            display: none;
+        }
+
+        .step-label {
+            font-size: 10.5px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+            color: var(--muted);
+            text-align: center;
+            line-height: 1.3;
+            transition: var(--transition);
+        }
+
+        .step-item.active .step-label {
+            color: var(--sky);
+        }
+
+        .step-item.done .step-label {
+            color: var(--accent);
+        }
+
+        main {
+            flex: 1;
+            padding: 36px 40px 60px;
+            max-width: 960px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .panel {
+            display: none;
+            animation: fadeIn .3s ease;
+        }
+
+        .panel.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: none;
+            }
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 18px;
+            margin-bottom: 28px;
+        }
+
+        .panel-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+
+        .panel-header h2 {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--navy);
+            margin-bottom: 4px;
+        }
+
+        .panel-header p {
+            font-size: 13.5px;
+            color: var(--muted);
+            line-height: 1.5;
+        }
+
+        .field-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px 24px;
+        }
+
+        .field-grid.three {
+            grid-template-columns: 1fr 1fr 1fr;
+        }
+
+        .field-grid.single {
+            grid-template-columns: 1fr;
+        }
+
+        .field-full {
+            grid-column: 1 / -1;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        label {
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--navy);
+            letter-spacing: .01em;
+        }
+
+        label .hint {
+            font-weight: 400;
+            color: var(--muted);
+            font-size: 11px;
+            margin-left: 4px;
+        }
+
+        input[type="number"],
+        input[type="text"],
+        select {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius);
+            font-size: 15px;
+            font-family: 'DM Sans', sans-serif;
+            color: var(--navy);
+            background: var(--white);
+            transition: var(--transition);
+            outline: none;
+            -moz-appearance: textfield;
+        }
+
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: var(--sky);
+            box-shadow: 0 0 0 3px rgba(13, 59, 142, .10);
+        }
+
+        input.error {
+            border-color: #E53935;
+        }
+
+        .field-error {
+            font-size: 11px;
+            color: #E53935;
+            display: none;
+        }
+
+        .field.has-error .field-error {
+            display: block;
+        }
+
+        .field.has-error input,
+        .field.has-error select {
+            border-color: #E53935;
+        }
+
+        .section-label {
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            color: var(--muted);
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 18px;
+            margin-top: 30px;
+            grid-column: 1 / -1;
+        }
+
+        .section-label:first-child {
+            margin-top: 0;
+        }
+
+        .scenario-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-top: 8px;
+        }
+
+        .scenario-card {
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 20px 16px;
+            cursor: pointer;
+            transition: var(--transition);
+            text-align: center;
+            background: var(--white);
+            position: relative;
+        }
+
+        .scenario-card:hover {
+            border-color: var(--sky);
+            background: var(--light);
+        }
+
+        .scenario-card.selected {
+            border-color: var(--sky);
+            background: #EAF1FF;
+            box-shadow: 0 0 0 3px rgba(13, 59, 142, .12);
+        }
+
+        .scenario-card input[type="radio"] {
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .sc-icon {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .sc-name {
+            font-weight: 700;
+            font-size: 15px;
+            color: var(--navy);
+            margin-bottom: 4px;
+        }
+
+        .sc-desc {
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.5;
+        }
+
+        .sc-check {
+            position: absolute;
+            top: 10px;
+            right: 12px;
+            color: var(--sky);
+            font-size: 16px;
+            display: none;
+        }
+
+        .scenario-card.selected .sc-check {
+            display: block;
+        }
+
+        .nav-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 36px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border);
+        }
+
+        .btn {
+            padding: 11px 28px;
+            border-radius: var(--radius);
+            font-size: 14px;
+            font-weight: 600;
+            font-family: 'DM Sans', sans-serif;
+            cursor: pointer;
+            transition: var(--transition);
+            border: none;
+            outline: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1.5px solid var(--border);
+            color: var(--muted);
+        }
+
+        .btn-outline:hover {
+            border-color: var(--sky);
+            color: var(--sky);
+        }
+
+        .btn-primary {
+            background: var(--blue);
+            color: var(--white);
+            box-shadow: 0 4px 14px rgba(13, 59, 142, .28);
+        }
+
+        .btn-primary:hover {
+            background: var(--sky);
+            transform: translateY(-1px);
+        }
+
+        .btn-submit {
+            background: var(--accent);
+            color: var(--navy);
+            font-weight: 700;
+            box-shadow: 0 4px 14px rgba(0, 193, 124, .30);
+        }
+
+        .btn-submit:hover {
+            filter: brightness(1.05);
+            transform: translateY(-1px);
+        }
+
+        .nav-counter {
+            font-size: 12px;
+            color: var(--muted);
+            font-family: 'DM Mono', monospace;
+        }
+
+        .info-box {
+            background: #EAF1FF;
+            border-left: 4px solid var(--sky);
+            border-radius: 0 var(--radius) var(--radius) 0;
+            padding: 14px 18px;
+            font-size: 13px;
+            color: var(--navy);
+            line-height: 1.6;
+            margin-top: 20px;
+            grid-column: 1 / -1;
+        }
+
+        .info-box strong {
+            color: var(--sky);
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+
+        .summary-card {
+            background: var(--white);
+            border: 1.5px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+        }
+
+        .summary-card .sc-mod {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            color: var(--muted);
+            margin-bottom: 6px;
+        }
+
+        .summary-card .sc-val {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--navy);
+        }
+
+        .summary-card .sc-label {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        @media (max-width: 700px) {
+            header {
+                padding: 0 16px;
+            }
+
+            .progress-wrap {
+                padding: 0 8px;
+            }
+
+            .step-label {
+                display: none;
+            }
+
+            main {
+                padding: 20px 16px 40px;
+            }
+
+            .field-grid,
+            .field-grid.three {
+                grid-template-columns: 1fr;
+            }
+
+            .scenario-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .summary-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="logo">
+            <span class="logo-badge">SIVEF</span>
+            <div>
+                <div class="logo-name">Sistema Inteligente de Viabilidade para Eletrificação de Frotas</div>
+                <div class="logo-sub">Ferramenta de apoio à decisão — gestão pública e privada</div>
+            </div>
+        </div>
+        <span class="version">MVP v1.0</span>
+    </header>
+
+    <div class="progress-wrap">
+        <div class="steps" id="stepsBar">
+            <div class="step-item active" data-step="1" onclick="goToStep(1)">
+                <div class="step-circle"><span class="step-num">1</span></div>
+                <div class="step-label">Cadastro<br>da Frota</div>
+            </div>
+            <div class="step-item" data-step="2" onclick="goToStep(2)">
+                <div class="step-circle"><span class="step-num">2</span></div>
+                <div class="step-label">Simulação<br>Econômica</div>
+            </div>
+            <div class="step-item" data-step="3" onclick="goToStep(3)">
+                <div class="step-circle"><span class="step-num">3</span></div>
+                <div class="step-label">Infraestrutura<br>de Recarga</div>
+            </div>
+            <div class="step-item" data-step="4" onclick="goToStep(4)">
+                <div class="step-circle"><span class="step-num">4</span></div>
+                <div class="step-label">Impacto<br>Ambiental</div>
+            </div>
+            <div class="step-item" data-step="5" onclick="goToStep(5)">
+                <div class="step-circle"><span class="step-num">5</span></div>
+                <div class="step-label">Cenários<br>Prospectivos</div>
+            </div>
+            <div class="step-item" data-step="6" onclick="goToStep(6)">
+                <div class="step-circle"><span class="step-num">6</span></div>
+                <div class="step-label">Revisão &amp;<br>Simular</div>
+            </div>
+        </div>
+    </div>
+
+    <main>
+        <form action="processar.php" method="POST" id="sivefForm" novalidate>
+
+            <div class="panel active" id="panel-1">
+                <div class="panel-header">
+                    <div class="panel-icon" style="background:#E8F0FE;">🚛</div>
+                    <div>
+                        <h2>Módulo 1 — Cadastro da Frota</h2>
+                        <p>Registre as características operacionais da frota a ser avaliada. Esses dados definem o
+                            perfil de uso e condicionam todos os cálculos seguintes.</p>
+                    </div>
+                </div>
+
+                <div class="field-grid">
+                    <div class="section-label">Composição da Frota</div>
+
+                    <div class="field">
+                        <label for="veiculos">Quantidade de veículos <span class="hint">(unidades)</span></label>
+                        <input type="number" id="veiculos" name="veiculos" min="1" placeholder="Ex: 20" required>
+                        <span class="field-error">Informe a quantidade de veículos</span>
+                    </div>
+
+                    <div class="field">
+                        <label for="categoria">Categoria do veículo</label>
+                        <select id="categoria" name="categoria" required>
+                            <option value="">Selecione...</option>
+                            <option value="leve">Leve — passeio, utilitário leve</option>
+                            <option value="medio">Médio — van, caminhonete, micro-ônibus</option>
+                            <option value="pesado">Pesado — ônibus, caminhão</option>
+                        </select>
+                        <span class="field-error">Selecione a categoria</span>
+                    </div>
+
+                    <div class="field">
+                        <label for="combustivel_tipo">Tipo de combustível atual</label>
+                        <select id="combustivel_tipo" name="combustivel_tipo" required>
+                            <option value="">Selecione...</option>
+                            <option value="gasolina">Gasolina</option>
+                            <option value="diesel">Diesel</option>
+                            <option value="flex">Flex (gasolina/etanol)</option>
+                            <option value="gnv">GNV</option>
+                        </select>
+                        <span class="field-error">Selecione o tipo de combustível</span>
+                    </div>
+
+                    <div class="field">
+                        <label for="idade_frota">Idade média da frota <span class="hint">(anos)</span></label>
+                        <input type="number" id="idade_frota" name="idade_frota" min="0" max="30" placeholder="Ex: 7"
+                            required>
+                        <span class="field-error">Informe a idade média da frota</span>
+                    </div>
+
+                    <div class="section-label">Operação</div>
+
+                    <div class="field">
+                        <label for="km">Quilometragem média mensal <span class="hint">(km/veículo)</span></label>
+                        <input type="number" id="km" name="km" min="1" placeholder="Ex: 2500" required>
+                        <span class="field-error">Informe a quilometragem mensal</span>
+                    </div>
+
+                    <div class="field">
+                        <label for="disponibilidade">Disponibilidade operacional <span class="hint">(%)</span></label>
+                        <input type="number" id="disponibilidade" name="disponibilidade" min="1" max="100" value="100"
+                            required>
+                        <span class="field-error">Informe a disponibilidade (1–100)</span>
+                    </div>
+
+                    <div class="section-label">Custos Operacionais ICE</div>
+
+                    <div class="field">
+                        <label for="consumo_ice">Consumo ICE <span class="hint">(km/L)</span></label>
+                        <input type="number" id="consumo_ice" name="consumo_ice" step="0.01" min="0.1"
+                            placeholder="Ex: 10,5" required>
+                        <span class="field-error">Informe o consumo do veículo ICE</span>
+                    </div>
+
+                    <div class="field">
+                        <label for="combustivel">Preço do combustível <span class="hint">(R$/L)</span></label>
+                        <input type="number" id="combustivel" name="combustivel" step="0.01" min="0.01"
+                            placeholder="Ex: 6,20" required>
+                        <span class="field-error">Informe o preço do combustível</span>
+                    </div>
+
+                    <div class="field">
+                        <label for="manutencao_ice">Manutenção ICE anual <span class="hint">(R$/veículo)</span></label>
+                        <input type="number" id="manutencao_ice" name="manutencao_ice" min="0" placeholder="Ex: 4800"
+                            required>
+                        <span class="field-error">Informe o custo de manutenção ICE</span>
+                    </div>
+
+                    <div class="field">
+                        <label for="valor_ice">Valor do veículo ICE <span class="hint">(R$)</span></label>
+                        <input type="number" id="valor_ice" name="valor_ice" min="0" placeholder="Ex: 120000" required>
+                        <span class="field-error">Informe o valor do veículo ICE</span>
+                    </div>
+                </div>
+
+                <div class="nav-bar">
+                    <span></span>
+                    <span class="nav-counter">Passo 1 de 6</span>
+                    <button type="button" class="btn btn-primary" onclick="nextStep(1)">Próximo — Simulação Econômica
+                        →</button>
+                </div>
+            </div>
+
+            <div class="panel" id="panel-2">
+                <div class="panel-header">
+                    <div class="panel-icon" style="background:#E8F5E9;">💰</div>
+                    <div>
+                        <h2>Módulo 2 — Simulação Econômica (TCO)</h2>
+                        <p>Dados para cálculo do Custo Total de Propriedade (TCO), CAPEX, OPEX, payback e ROI. A
+                            comparação ICE × EV será gerada automaticamente.</p>
+                    </div>
+                </div>
+
+                <div class="field-grid">
+                    <div class="section-label">Veículo Elétrico (EV)</div>
+
+                    <div class="field">
+                        <label for="valor_ev">Valor do veículo elétrico <span class="hint">(R$)</span></label>
+                        <input type="number" id="valor_ev" name="valor_ev" min="0" placeholder="Ex: 220000" required>
+                        <span class="field-error">Informe o valor do veículo EV</span>
+                    </div>
+
+                    <div class="field">
+                        <label for="consumo_ev">Consumo EV <span class="hint">(kWh/km)</span></label>
+                        <input type="number" id="consumo_ev" name="consumo_ev" step="0.01" min="0.01"
+                            placeholder="Ex: 0,22" required>
+                        <span class="field-error">Informe o consumo do veículo EV</span>
+                    </div>
+
+                    <div class="field">
+                        <label for="energia">Preço da energia elétrica <span class="hint">(R$/kWh)</span></label>
+                        <input type="number" id="energia" name="energia" step="0.01" min="0.01" placeholder="Ex: 0,75"
+                            required>
+                        <span class="field-error">Informe o preço da energia</span>
+                    </div>
+
+                    <div class="field">
+                        <label for="manutencao_ev">Manutenção EV anual <span class="hint">(R$/veículo)</span></label>
+                        <input type="number" id="manutencao_ev" name="manutencao_ev" min="0" placeholder="Ex: 1800"
+                            required>
+                        <span class="field-error">Informe o custo de manutenção EV</span>
+                    </div>
+
+                    <div class="section-label">Parâmetros Financeiros</div>
+
+                    <div class="field">
+                        <label for="vida_util">Vida útil considerada <span class="hint">(anos)</span></label>
+                        <input type="number" id="vida_util" name="vida_util" min="1" max="20" value="5" required>
+                        <span class="field-error">Informe a vida útil (1–20 anos)</span>
+                    </div>
+
+                    <div class="field">
+                        <label for="taxa_desconto">Taxa de desconto <span class="hint">(% ao ano)</span></label>
+                        <input type="number" id="taxa_desconto" name="taxa_desconto" step="0.1" min="0" value="6.0"
+                            required>
+                        <span class="field-error">Informe a taxa de desconto</span>
+                    </div>
+
+                    <div class="field">
+                        <label for="custo_locacao_ice">Custo de locação ICE <span class="hint">(R$/mês, se
+                                aplicável)</span></label>
+                        <input type="number" id="custo_locacao_ice" name="custo_locacao_ice" min="0" value="0"
+                            placeholder="0 se frota própria">
+                    </div>
+
+                    <div class="field">
+                        <label for="custo_locacao_ev">Custo de locação EV <span class="hint">(R$/mês, se
+                                aplicável)</span></label>
+                        <input type="number" id="custo_locacao_ev" name="custo_locacao_ev" min="0" value="0"
+                            placeholder="0 se aquisição">
+                    </div>
+
+                    <div class="info-box">
+                        <strong>Nota metodológica:</strong> O TCO inclui CAPEX (aquisição ou locação), OPEX
+                        (combustível/energia + manutenção), depreciação e custo por quilômetro para ambas as tecnologias
+                        ao longo do período de análise definido acima.
+                    </div>
+                </div>
+
+                <div class="nav-bar">
+                    <button type="button" class="btn btn-outline" onclick="prevStep(2)">← Voltar</button>
+                    <span class="nav-counter">Passo 2 de 6</span>
+                    <button type="button" class="btn btn-primary" onclick="nextStep(2)">Próximo — Infraestrutura
+                        →</button>
+                </div>
+            </div>
+
+            <div class="panel" id="panel-3">
+                <div class="panel-header">
+                    <div class="panel-icon" style="background:#FFF8E1;">⚡</div>
+                    <div>
+                        <h2>Módulo 3 — Infraestrutura de Recarga</h2>
+                        <p>Dimensionamento de carregadores, estimativa de investimento e projeção da demanda energética
+                            da frota eletrificada.</p>
+                    </div>
+                </div>
+
+                <div class="field-grid">
+                    <div class="section-label">Carregadores</div>
+
+                    <div class="field">
+                        <label for="qtd_carregadores">Quantidade de carregadores</label>
+                        <input type="number" id="qtd_carregadores" name="qtd_carregadores" min="1" placeholder="Ex: 5"
+                            required>
+                        <span class="field-error">Informe a quantidade de carregadores</span>
+                    </div>
+
+                    <div class="field">
+                        <label for="tipo_carregador">Tipo de carregador</label>
+                        <select id="tipo_carregador" name="tipo_carregador" required>
+                            <option value="">Selecione...</option>
+                            <option value="ac_normal">AC Normal — 3,7 kW (Nível 1)</option>
+                            <option value="ac_semi">AC Semi-rápido — 7,4 a 22 kW (Nível 2)</option>
+                            <option value="dc_rapido">DC Rápido — 50 a 150 kW (Nível 3)</option>
+                            <option value="dc_ultra">DC Ultra-rápido — 150+ kW (Nível 4)</option>
+                        </select>
+                        <span class="field-error">Selecione o tipo de carregador</span>
+                    </div>
+
+                    <div class="field">
+                        <label for="potencia_carregador">Potência do carregador <span class="hint">(kW)</span></label>
+                        <input type="number" id="potencia_carregador" name="potencia_carregador" step="0.1" min="1"
+                            placeholder="Ex: 22" required>
+                        <span class="field-error">Informe a potência do carregador</span>
+                    </div>
+
+                    <div class="field">
+                        <label for="custo_carregador">Custo por carregador <span class="hint">(R$,
+                                instalado)</span></label>
+                        <input type="number" id="custo_carregador" name="custo_carregador" min="0"
+                            placeholder="Ex: 18000" required>
+                        <span class="field-error">Informe o custo por carregador</span>
+                    </div>
+
+                    <div class="section-label">Smart Charging</div>
+
+                    <div class="field">
+                        <label for="horario_recarga">Horário preferencial de recarga</label>
+                        <select id="horario_recarga" name="horario_recarga">
+                            <option value="noturno">Noturno (22h–6h) — tarifa reduzida</option>
+                            <option value="diurno">Diurno (6h–18h)</option>
+                            <option value="misto">Misto / sem restrição</option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label for="fator_simultaneidade">Fator de simultaneidade <span class="hint">(0,1 a
+                                1,0)</span></label>
+                        <input type="number" id="fator_simultaneidade" name="fator_simultaneidade" step="0.1" min="0.1"
+                            max="1.0" value="0.7" required>
+                        <span class="field-error">Informe o fator (0,1–1,0)</span>
+                    </div>
+                    <div class="field">
+
+                        <label for="horas_recarga">
+                            Horas médias de recarga por dia
+                            <span class="hint">(h/dia)</span>
+
+                        </label>
+
+                        <input type="number" id="horas_recarga" name="horas_recarga" step="0.5" min="1" max="24"
+                            value="8" required>
+
+                        <span class="field-error">
+
+                            Informe as horas de recarga
+
+                        </span>
+
+                    </div>
+
+
+                    <div class="field">
+
+                        <label for="capacidade_rede">
+
+                            Capacidade disponível da rede
+                            <span class="hint">(kW)</span>
+
+                        </label>
+
+                        <input type="number" id="capacidade_rede" name="capacidade_rede" min="1" placeholder="Ex: 150"
+                            required>
+
+                        <span class="field-error">
+
+                            Informe capacidade da rede
+
+                        </span>
+
+                    </div>
+
+                    <div class="info-box">
+                        <strong>Smart Charging:</strong> O fator de simultaneidade determina quantos carregadores operam
+                        ao mesmo tempo, permitindo simular estratégias de recarga escalonada para otimizar a demanda de
+                        pico na rede elétrica.
+                    </div>
+                </div>
+
+                <div class="nav-bar">
+                    <button type="button" class="btn btn-outline" onclick="prevStep(3)">← Voltar</button>
+                    <span class="nav-counter">Passo 3 de 6</span>
+                    <button type="button" class="btn btn-primary" onclick="nextStep(3)">Próximo — Impacto Ambiental
+                        →</button>
+                </div>
+            </div>
+
+            <div class="panel" id="panel-4">
+                <div class="panel-header">
+                    <div class="panel-icon" style="background:#E8F5E9;">🌿</div>
+                    <div>
+                        <h2>Módulo 4 — Impacto Ambiental (ACV Simplificada)</h2>
+                        <p>Estimativa das emissões evitadas, eficiência energética e indicadores ESG para apoio ao
+                            planejamento sustentável.</p>
+                    </div>
+                </div>
+
+                <div class="field-grid">
+                    <div class="section-label">Emissões de CO₂</div>
+
+                    <div class="field">
+                        <label for="fator_emissao_ice">Fator de emissão ICE <span class="hint">(kgCO₂/L)</span></label>
+                        <input type="number" id="fator_emissao_ice" name="fator_emissao_ice" step="0.001" min="0.1"
+                            value="2.313" required>
+                        <span class="field-error">Informe o fator de emissão</span>
+                    </div>
+
+                    <div class="field">
+                        <label for="fator_emissao_rede">Fator de emissão da rede elétrica <span
+                                class="hint">(kgCO₂/kWh)</span></label>
+                        <input type="number" id="fator_emissao_rede" name="fator_emissao_rede" step="0.001" min="0"
+                            value="0.0966" required>
+                        <span class="field-error">Informe o fator da rede</span>
+                    </div>
+
+                    <div class="section-label">Indicadores ESG</div>
+
+                    <div class="field">
+                        <label for="meta_co2">Meta de redução de CO₂ <span class="hint">(% em relação à frota
+                                atual)</span></label>
+                        <input type="number" id="meta_co2" name="meta_co2" step="1" min="0" max="100" value="30"
+                            required>
+                        <span class="field-error">Informe a meta (0–100%)</span>
+                    </div>
+
+                    <div class="field">
+                        <label for="politica_esg">Nível de política ESG da organização</label>
+                        <select id="politica_esg" name="politica_esg">
+                            <option value="basico">Básico — sem comprometimentos formais</option>
+                            <option value="intermediario" selected>Intermediário — relatórios de sustentabilidade
+                            </option>
+                            <option value="avancado">Avançado — metas Net Zero / CDP</option>
+                        </select>
+                    </div>
+
+                    <div class="info-box">
+                        <strong>Referências utilizadas:</strong> Fator de emissão de CO₂ para gasolina = 2,313 kgCO₂/L
+                        (IPCC/CETESB). Fator da rede elétrica brasileira (SIN) = 0,0966 kgCO₂/kWh (MCTIC 2023). Ajuste
+                        conforme o combustível selecionado no Módulo 1.
+                    </div>
+                </div>
+
+                <div class="nav-bar">
+                    <button type="button" class="btn btn-outline" onclick="prevStep(4)">← Voltar</button>
+                    <span class="nav-counter">Passo 4 de 6</span>
+                    <button type="button" class="btn btn-primary" onclick="nextStep(4)">Próximo — Cenários →</button>
+                </div>
+            </div>
+
+            <div class="panel" id="panel-5">
+                <div class="panel-header">
+                    <div class="panel-icon" style="background:#FFF3E0;">📊</div>
+                    <div>
+                        <h2>Módulo 5 — Cenários Prospectivos</h2>
+                        <p>Selecione o cenário macroeconômico para a simulação. O sistema gerará automaticamente
+                            comparações entre os três cenários no relatório final.</p>
+                    </div>
+                </div>
+
+                <div class="scenario-grid">
+                    <label class="scenario-card" id="sc-conservador">
+                        <input type="radio" name="cenario" value="conservador" onchange="selectScenario(this)">
+                        <span class="sc-check">✔</span>
+                        <div class="sc-icon">🔵</div>
+                        <div class="sc-name">Conservador</div>
+                        <div class="sc-desc">Combustível −10% · energia +10% · manutenção −5%<br><br>Pressupõe queda do
+                            preço de combustíveis e alta da energia elétrica — cenário menos favorável à eletrificação.
+                        </div>
+                    </label>
+
+                    <label class="scenario-card selected" id="sc-moderado">
+                        <input type="radio" name="cenario" value="moderado" checked onchange="selectScenario(this)">
+                        <span class="sc-check">✔</span>
+                        <div class="sc-icon">🟡</div>
+                        <div class="sc-name">Moderado</div>
+                        <div class="sc-desc">Preços sem ajuste de cenário<br><br>Utiliza os valores informados
+                            diretamente. Referência central para comparação de resultados. <em>Recomendado</em> para
+                            análise base.</div>
+                    </label>
+
+                    <label class="scenario-card" id="sc-agressivo">
+                        <input type="radio" name="cenario" value="agressivo" onchange="selectScenario(this)">
+                        <span class="sc-check">✔</span>
+                        <div class="sc-icon">🟢</div>
+                        <div class="sc-name">Agressivo</div>
+                        <div class="sc-desc">Combustível +15% · energia −10% · manutenção +10%<br><br>Alta do
+                            combustível fóssil e queda da energia elétrica — cenário mais favorável à transição para EV.
+                        </div>
+                    </label>
+                </div>
+
+                <div class="nav-bar">
+                    <button type="button" class="btn btn-outline" onclick="prevStep(5)">← Voltar</button>
+                    <span class="nav-counter">Passo 5 de 6</span>
+                    <button type="button" class="btn btn-primary" onclick="nextStep(5)">Próximo — Revisar →</button>
+                </div>
+            </div>
+
+            <div class="panel" id="panel-6">
+                <div class="panel-header">
+                    <div class="panel-icon" style="background:#EDE7F6;">🚀</div>
+                    <div>
+                        <h2>Módulo 6 — Revisão e Simulação</h2>
+                        <p>Confira os dados inseridos antes de executar a simulação. O sistema calculará TCO, payback,
+                            ROI, CO₂ evitado, ESG e viabilidade.</p>
+                    </div>
+                </div>
+
+                <div class="summary-grid" id="summaryGrid">
+
+                </div>
+
+                <div
+                    style="background:var(--white);border:1.5px solid var(--border);border-radius:12px;padding:20px;margin-bottom:16px;">
+                    <div
+                        style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:12px;">
+                        O que será gerado</div>
+                    <div
+                        style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13.5px;color:var(--navy);">
+                        <div>✅ TCO comparativo ICE × EV</div>
+                        <div>✅ CAPEX e OPEX detalhados</div>
+                        <div>✅ Payback e ROI</div>
+                        <div>✅ Custo por quilômetro</div>
+                        <div>✅ CO₂ evitado (toneladas)</div>
+                        <div>✅ Indicadores ESG</div>
+                        <div>✅ Investimento em infraestrutura</div>
+                        <div>✅ Demanda energética mensal</div>
+                        <div>✅ Gráficos comparativos</div>
+                        <div>✅ Exportação para Excel</div>
+                    </div>
+                </div>
+
+                <div class="nav-bar">
+                    <button type="button" class="btn btn-outline" onclick="prevStep(6)">← Voltar</button>
+                    <span class="nav-counter">Passo 6 de 6</span>
+                    <button type="submit" class="btn btn-submit">⚡ Executar Simulação</button>
+                </div>
+            </div>
+
+        </form>
+    </main>
+
+    <script>
+        let currentStep = 1;
+        const TOTAL = 6;
+
+        const requiredByStep = {
+            1: ['veiculos', 'categoria', 'combustivel_tipo', 'idade_frota', 'km', 'disponibilidade', 'consumo_ice', 'combustivel', 'manutencao_ice', 'valor_ice'],
+            2: ['valor_ev', 'consumo_ev', 'energia', 'manutencao_ev', 'vida_util', 'taxa_desconto'],
+            3: [
+
+                'qtd_carregadores',
+                'tipo_carregador',
+                'potencia_carregador',
+                'custo_carregador',
+                'fator_simultaneidade',
+                'horas_recarga',
+                'capacidade_rede'
+
+            ],
+            4: ['fator_emissao_ice', 'fator_emissao_rede', 'meta_co2'],
+            5: [],
+            6: []
+        };
+
+        function validateStep(step) {
+            let valid = true;
+            (requiredByStep[step] || []).forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const field = el.closest('.field');
+                const empty = el.value === '' || el.value === null;
+                if (empty) {
+                    if (field) field.classList.add('has-error');
+                    valid = false;
+                } else {
+                    if (field) field.classList.remove('has-error');
+                }
+            });
+            return valid;
+        }
+
+        function nextStep(from) {
+            if (!validateStep(from)) return;
+            if (from < TOTAL) goToStep(from + 1, true);
+        }
+
+        function prevStep(from) {
+            if (from > 1) goToStep(from - 1, false);
+        }
+
+        function goToStep(target, markDone) {
+            // Only allow going to steps already reached
+            if (target > currentStep + 1 && target > currentStep) return;
+
+            document.getElementById('panel-' + currentStep).classList.remove('active');
+            const barItems = document.querySelectorAll('.step-item');
+
+            // Mark previous as done if advancing
+            if (target > currentStep) {
+                barItems[currentStep - 1].classList.remove('active');
+                barItems[currentStep - 1].classList.add('done');
+            } else {
+                // Going back: un-done from target onwards
+                for (let i = target - 1; i <= currentStep - 1; i++) {
+                    barItems[i].classList.remove('done', 'active');
+                }
+            }
+
+            currentStep = target;
+            barItems[currentStep - 1].classList.add('active');
+            barItems[currentStep - 1].classList.remove('done');
+            document.getElementById('panel-' + currentStep).classList.add('active');
+
+            if (currentStep === 6) buildSummary();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function selectScenario(radio) {
+            document.querySelectorAll('.scenario-card').forEach(c => c.classList.remove('selected'));
+            radio.closest('.scenario-card').classList.add('selected');
+        }
+
+        function buildSummary() {
+            const fields = [
+                { mod: 'Módulo 1', id: 'veiculos', label: 'Veículos' },
+                { mod: 'Módulo 1', id: 'categoria', label: 'Categoria' },
+                { mod: 'Módulo 1', id: 'km', label: 'KM mensal' },
+                { mod: 'Módulo 1', id: 'combustivel_tipo', label: 'Combustível' },
+                { mod: 'Módulo 2', id: 'valor_ev', label: 'Valor EV (R$)' },
+                { mod: 'Módulo 2', id: 'energia', label: 'Energia (R$/kWh)' },
+                { mod: 'Módulo 2', id: 'vida_util', label: 'Vida útil (anos)' },
+                { mod: 'Módulo 3', id: 'qtd_carregadores', label: 'Carregadores' },
+                { mod: 'Módulo 3', id: 'potencia_carregador', label: 'Potência (kW)' },
+                { mod: 'Módulo 4', id: 'meta_co2', label: 'Meta CO₂ (%)' },
+                { mod: 'Módulo 5', id: null, label: 'Cenário', special: 'cenario' },
+            ];
+            const grid = document.getElementById('summaryGrid');
+            grid.innerHTML = fields.map(f => {
+                let val = '—';
+                if (f.special === 'cenario') {
+                    const r = document.querySelector('input[name="cenario"]:checked');
+                    val = r ? r.value.charAt(0).toUpperCase() + r.value.slice(1) : '—';
+                } else if (f.id) {
+                    const el = document.getElementById(f.id);
+                    val = el ? (el.value || '—') : '—';
+                }
+                return `<div class="summary-card">
+        <div class="sc-mod">${f.mod}</div>
+        <div class="sc-val">${val}</div>
+        <div class="sc-label">${f.label}</div>
+      </div>`;
+            }).join('');
+        }
+
+        document.querySelectorAll('input, select').forEach(el => {
+            el.addEventListener('blur', () => {
+                const field = el.closest('.field');
+                if (!field) return;
+                if (el.required && !el.value) field.classList.add('has-error');
+                else field.classList.remove('has-error');
+            });
+            el.addEventListener('input', () => {
+                const field = el.closest('.field');
+                if (field && el.value) field.classList.remove('has-error');
+            });
+        });
+    </script>
+
+</body>
+
+</html>
